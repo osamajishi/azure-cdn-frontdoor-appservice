@@ -1,62 +1,54 @@
-# Azure App Service Web App Integration with Azure Front Door and CDN Profile
+# Publishing an ASP.NET Core Web App Behind Azure Front Door
 
-Documentation detailing the end-to-end deployment of an ASP.NET Core web application to an Azure App Service Windows plan, the integration of an Azure Front Door and CDN profile, origin routing, Web Application Firewall (WAF) policy association, and endpoint validation.
+## Objective
 
----
+Build an ASP.NET Core web application, publish it to Azure App Service, and place it behind an Azure Front Door and CDN profile with an origin group, route, and Web Application Firewall policy.
 
-## 1. Architecture & Provisioned Resources
+## Resources Created
 
-All infrastructure was provisioned across Central US and Global scopes under a dedicated resource group:
+- App Service plan `mycdnwebapp-pla`, Windows, Basic B1, 1 instance, Central US
+- Web app `demoappserviceosa`, ASP.NET Core on .NET 10.0, Windows
+- Front Door and CDN profile `mycdndemoprofile`, Standard Azure Front Door
+- Front Door endpoint `webappdemo` with hostname `webappdemo-dneuagexhnf6gset.z03.azurefd.net`
+- Origin group `webappdemovs` targeting the web app over HTTPS port 443
+- Web Application Firewall policy in Detection mode
 
-* App Service Plan: mycdnwebapp-pla - Windows hosting plan provisioned in Central US under the Basic (B1) tier with 1 dedicated instance
-* Web App: demoappserviceosa - Azure App Service running ASP.NET Core (.NET 10.0) hosted on Windows
-* Front Door and CDN Profile: mycdndemoprofile - Standard_AzureFrontDoor global profile managing edge acceleration and caching
-* Front Door Endpoint: webappdemo - Global endpoint hostname webappdemo-dneuagexhnf6gset.z03.azurefd.net routing external traffic
-* Origin Group: webappdemovs - Configured origin group targeting demoappserviceosa over HTTPS on port 443 with automated health probes
-* WAF Security Policy: DefaultWebAppWaffee3011978b94a33bd35f5836114de3f - Azure Front Door Web Application Firewall policy operating in Detection mode
+![Resource group resources](images/01-resource-group-resources.png)
 
-![Resource Group Inventory](resources.png)
+## Implementation
 
-*Resource group overview confirming the provisioned App Service, App Service plan, Front Door profile, and WAF policy.*
+### 1. Test the web app locally
 
----
+Ran the ASP.NET Core application locally over HTTPS on port 7162 and confirmed the Welcome page loaded before publishing.
 
-## 2. Step-by-Step Implementation
+![Local web app test](images/02-local-web-app-test.png)
 
-### Step 1: Local Application Verification
+### 2. Publish the web app from Visual Studio
 
-Validated the ASP.NET Core web application locally over HTTPS on port 7162 to ensure proper runtime execution before pushing artifacts to Azure.
+Published the Release configuration for .NET 10 to the `demoappserviceosa` App Service. The publish output confirmed successful deployment, site extension installation, and web app restart.
 
-![Local Web App Verification](local-webapptest.png)
+![Publish web app](images/03-publish-web-app.png)
 
-*Local browser test confirming the running ASP.NET Core application.*
+### 3. Verify the App Service web app
 
----
+Reviewed `demoappserviceosa` in the Azure Portal and confirmed it was Running on the `mycdnwebapp-pla` Basic B1 Windows plan with its default domain.
 
-### Step 2: Publish Web App from Visual Studio
+![App Service overview](images/04-app-service-overview.png)
 
-Deployed the application build from Visual Studio targeting the demoappserviceosa publish profile under the Release configuration and .NET 10 framework, confirming successful site extension installation and remote restart.
+### 4. Configure Azure Front Door
 
-![Publish Web App](publish-webapp.png)
+Configured `mycdndemoprofile` with the `webappdemo` endpoint, origin group `webappdemovs` pointing to the App Service hostname, the default route, and the Web Application Firewall security policy.
 
-*Visual Studio publish output confirming successful artifact deployment to the Azure App Service.*
+![Front Door endpoint](images/05-front-door-endpoint.png)
 
----
+## Validation
 
-### Step 3: Inspect App Service Overview in Azure Portal
+The Front Door overview showed the endpoint, origin group, route, and security policy provisioned successfully with the profile status Active, confirming the web app was published behind Azure Front Door.
 
-Navigated to demoappserviceosa in the Azure Portal to confirm that the service was in a Running state on mycdnwebapp-pla under the Basic (B1) tier, with its default domain generated.
+## Key Learnings
 
-![Verify App Service](webapp-deployment.png)
-
-*App Service overview pane verifying the Windows hosting tier, active status, and network properties.*
-
----
-
-### Step 4: Configure and Verify Azure Front Door and CDN Integration
-
-Configured mycdndemoprofile with origin group webappdemovs pointing directly to the App Service default hostname, bound the default routing path, enabled WAF security policy associations, and confirmed active endpoint provisioning.
-
-![Front Door and CDN Configuration](Frontdoor-endpoint.png)
-
-*Front Door overview panel confirming provisioned endpoint, origin groups, routes, and security policies.*
+- Publishing ASP.NET Core apps to App Service from Visual Studio
+- Windows App Service plans and publish profiles
+- Azure Front Door endpoints, origin groups, and routes
+- Health probes for Front Door origins
+- Web Application Firewall policies in Detection mode
